@@ -1,12 +1,15 @@
 using UnityEngine;
 
-public class PlayerMoveState : PlayerState
+public class PlayerMoveState : PlayerGroundedState
 {
     public PlayerMoveState(PlayerController player, PlayerStateMachine stateMachine)
         : base(player, stateMachine) { }
 
     public override void LogicUpdate()
     {
+        base.LogicUpdate();
+        if (StateMachine.CurrentState != this) return;
+
         float xInput = Input.MoveInput.x;
         Player.CheckIfShouldFlip(xInput);
 

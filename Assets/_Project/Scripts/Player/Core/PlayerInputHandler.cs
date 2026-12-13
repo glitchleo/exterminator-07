@@ -7,6 +7,10 @@ public class PlayerInputHandler : MonoBehaviour
 
     public Vector2 MoveInput { get; private set; }
     public bool SprintHeld { get; private set; }
+    public bool JumpHeld { get; private set; }
+
+    public bool JumpReleasedThisFrame { get; private set; }
+    private float _lastJumpPressedTime = -10f;
 
     private void Awake()
     {
@@ -22,6 +26,9 @@ public class PlayerInputHandler : MonoBehaviour
 
         _controls.Gameplay.Sprint.performed += OnSprintStarted;
         _controls.Gameplay.Sprint.canceled += OnSprintCanceled;
+
+        _controls.Gameplay.Jump.started += OnJumpStarted;
+        _controls.Gameplay.Jump.canceled += OnJumpCanceled;
     }
 
     private void OnDisable()
@@ -32,6 +39,9 @@ public class PlayerInputHandler : MonoBehaviour
         _controls.Gameplay.Sprint.performed -= OnSprintStarted;
         _controls.Gameplay.Sprint.canceled -= OnSprintCanceled;
 
+        _controls.Gameplay.Jump.started -= OnJumpStarted;
+        _controls.Gameplay.Jump.canceled -= OnJumpCanceled;
+
         _controls.Gameplay.Disable();
         ResetInputs();
     }
@@ -41,6 +51,10 @@ public class PlayerInputHandler : MonoBehaviour
         _controls?.Dispose();
     }
 
+    private void LateUpdate()
+    {
+        JumpReleasedThisFrame = false;
+    }
     private void OnMove(InputAction.CallbackContext context)
     {
         MoveInput = context.ReadValue<Vector2>();
@@ -56,9 +70,33 @@ public class PlayerInputHandler : MonoBehaviour
         SprintHeld = false;
     }
 
+    private void OnJumpStarted(InputAction.CallbackContext context)
+    {
+        JumpHeld = true;
+        _lastJumpPressedTime = Time.time;
+    }
+
+    private void OnJumpCanceled(InputAction.CallbackContext context)
+    {
+        JumpHeld = false;
+        JumpReleasedThisFrame = true;
+    }
+
+    public bool HasBufferedJump(float bufferWindow)
+    {
+        return (Time.time - _lastJumpPressedTime) <= bufferWindow;
+    }
+
+    public void ConsumeJump()
+    {
+        _lastJumpPressedTime = -10f;
+    }
     private void ResetInputs()
     {
         MoveInput = Vector2.zero;
         SprintHeld = false;
+        JumpHeld = false;
+        JumpReleasedThisFrame = false;
+        ConsumeJump();
     }
 }
