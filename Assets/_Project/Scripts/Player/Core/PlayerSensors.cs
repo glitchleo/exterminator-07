@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class PlayerSensors : MonoBehaviour
 {
-    [Header("Layer Mask")]
+    [Header("Layer Masks")]
     [SerializeField] private LayerMask _groundLayer;
     [SerializeField] private LayerMask _wallLayer;
 
@@ -14,37 +14,31 @@ public class PlayerSensors : MonoBehaviour
     [SerializeField] private Vector2 _ceilingCheckOffset = new Vector2(0f, 1.02f);
     [SerializeField] private Vector2 _ceilingCheckSize = new Vector2(0.75f, 0.08f);
 
-    [Header("Wall Check Box (Mirrored Left & Right)")]
+    [Header("Wall Check Boxes (Mirrored Left & Right)")]
     [SerializeField] private Vector2 _wallCheckOffset = new Vector2(0.52f, 0f);
     [SerializeField] private Vector2 _wallCheckSize = new Vector2(0.08f, 1.4f);
 
-    public bool isGrounded { get; private set; }
+    public bool IsGrounded { get; private set; }
     public bool HitCeiling { get; private set; }
-    public bool isTouchingWallRight { get; private set; }
-    public bool isTouchingWallLeft { get; private set; }
-    public bool isTouchingWall => isTouchingWallRight || isTouchingWallLeft;
-    public int WallDirection { get; private set; }
+    public bool IsTouchingWallLeft { get; private set; }
+    public bool IsTouchingWallRight { get; private set; }
+    public bool IsTouchingWall => IsTouchingWallLeft || IsTouchingWallRight;
+    public int WallDirection { get; private set; } // -1 = Left, 1 = Right, 0 = None
 
     public void CheckAllSensors()
     {
-        isGrounded = CheckGround();
+        IsGrounded = CheckGround();
         HitCeiling = CheckCeiling();
 
-        isTouchingWallRight = CheckWall(1);
-        isTouchingWallLeft = CheckWall(-1);
+        IsTouchingWallLeft = CheckWall(-1);
+        IsTouchingWallRight = CheckWall(1);
 
-        if (isTouchingWallRight)
-        {
+        if (IsTouchingWallRight)
             WallDirection = 1;
-        }
-        else if (isTouchingWallLeft)
-        {
+        else if (IsTouchingWallLeft)
             WallDirection = -1;
-        }
         else
-        {
             WallDirection = 0;
-        }
     }
 
     private bool CheckGround()
@@ -68,21 +62,22 @@ public class PlayerSensors : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = isGrounded ? Color.green : Color.red;
-        Vector2 groundOrigin = (Vector2)transform.position + _groundCheckOffset;
-        Gizmos.DrawWireCube(groundOrigin, _groundCheckSize);
+        // Ground sensor gizmo
+        Gizmos.color = IsGrounded ? Color.green : Color.red;
+        Gizmos.DrawWireCube((Vector2)transform.position + _groundCheckOffset, _groundCheckSize);
 
+        // Ceiling sensor gizmo
         Gizmos.color = HitCeiling ? Color.yellow : Color.cyan;
-        Vector2 ceilingOrigin = (Vector2)transform.position + _ceilingCheckOffset;
-        Gizmos.DrawWireCube(ceilingOrigin, _ceilingCheckSize);
+        Gizmos.DrawWireCube((Vector2)transform.position + _ceilingCheckOffset, _ceilingCheckSize);
 
-        Gizmos.color = isTouchingWallRight ? Color.magenta : Color.white;
-        Vector2 rightOrigin = (Vector2)transform.position + new Vector2(_wallCheckOffset.x, _wallCheckOffset.y);
-        Gizmos.DrawWireCube(rightOrigin, _wallCheckSize);
-
-        Gizmos.color = isTouchingWallLeft ? Color.magenta : Color.white;
+        // Left wall sensor gizmo
+        Gizmos.color = IsTouchingWallLeft ? Color.magenta : Color.white;
         Vector2 leftOrigin = (Vector2)transform.position + new Vector2(-_wallCheckOffset.x, _wallCheckOffset.y);
         Gizmos.DrawWireCube(leftOrigin, _wallCheckSize);
 
+        // Right wall sensor gizmo
+        Gizmos.color = IsTouchingWallRight ? Color.magenta : Color.white;
+        Vector2 rightOrigin = (Vector2)transform.position + new Vector2(_wallCheckOffset.x, _wallCheckOffset.y);
+        Gizmos.DrawWireCube(rightOrigin, _wallCheckSize);
     }
 }

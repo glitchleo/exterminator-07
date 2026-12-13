@@ -1,23 +1,40 @@
-using Unity.VisualScripting;
 using UnityEngine;
 
 public abstract class PlayerAirborneState : PlayerState
 {
-    protected PlayerAirborneState(PlayerController player, PlayerStateMachine stateMachine) 
-        : base(player, stateMachine) {}
+    protected PlayerAirborneState(PlayerController player, PlayerStateMachine stateMachine)
+        : base(player, stateMachine) { }
 
     public override void LogicUpdate()
     {
         base.LogicUpdate();
 
-        float xInput = Input.MoveInput.x;
-        Player.CheckIfShouldFlip(xInput);
+        // Refresh wall coyote window whenever brushing a wall in mid-air (outside wall-jump lock)
+        if (!Player.IsWallJumpLocked && Sensors.IsTouchingWall)
+        {
+            Player.SetLastWallDirection(Sensors.WallDirection);
+            Player.ResetWallCoyoteTimer();
+        }
+        else
+        {
+            Player.TickWallCoyoteTimer(Time.deltaTime);
+        }
 
-        if (Input.JumpReleasedThisFrame && Player.CurrentVelocity.y > 0f)
+        float xInput = Input.MoveInput.x;
+
+        if (!Player.IsWallJumpLocked)
+        {
+            Player.CheckIfShouldFlip(xInput);
+        }
+
+        // 1. Variable Jump Height: cut upward momentum when jump button is released early
+        bool canCutJump = !Player.IsWallJumpLocked || Stats.AllowWallJumpCut;
+        if (canCutJump && Input.JumpReleasedThisFrame && Player.CurrentVelocity.y > 0f)
         {
             Player.SetVelocityY(Player.CurrentVelocity.y * Stats.JumpCutMultiplier);
         }
 
+        // 2. Airborne Jump Priority: Ledge Coyote -> Wall Jump -> Air Double Jump
         if (Input.HasBufferedJump(Stats.JumpBufferTime))
         {
             if (Player.CanCoyoteJump)
@@ -25,9 +42,16 @@ public abstract class PlayerAirborneState : PlayerState
                 Player.JumpState.SetAsAirJump(false);
                 StateMachine.ChangeState(Player.JumpState);
                 return;
-           }
+            }
 
-           if (Player.CanAirJump)
+            if (Player.CanWallJump && Player.EffectiveWallDirection != 0)
+            {
+                Player.WallJumpState.SetWallDirection(Player.EffectiveWallDirection);
+                StateMachine.ChangeState(Player.WallJumpState);
+                return;
+            }
+
+            if (Player.CanAirJump)
             {
                 Player.UseAirJump();
                 Player.JumpState.SetAsAirJump(true);
@@ -36,7 +60,21 @@ public abstract class PlayerAirborneState : PlayerState
             }
         }
 
-        if (Sensors.isGrounded && Player.CurrentVelocity.y <= 0.05f)
+        // 3. Enter WallSlideState when falling against a wall while holding toward it
+        if (!Player.IsWallJumpLocked && !Sensors.IsGrounded && Player.CurrentVelocity.y <= 0f)
+        {
+            bool latchRight = Sensors.IsTouchingWallRight && xInput > 0.01f;
+            bool latchLeft = Sensors.IsTouchingWallLeft && xInput < -0.01f;
+
+            if (latchRight || latchLeft)
+            {
+                StateMachine.ChangeState(Player.WallSlideState);
+                return;
+            }
+        }
+
+        // 4. Landing check (vy <= 0.05f prevents snapping back to ground on takeoff frame)
+        if (Sensors.IsGrounded && Player.CurrentVelocity.y <= 0.05f)
         {
             if (Mathf.Abs(xInput) > 0.01f)
             {
@@ -53,8 +91,13 @@ public abstract class PlayerAirborneState : PlayerState
     {
         base.PhysicsUpdate();
 
-        ApplyAirHorizontalMovement();
+        // Preserve diagonal kick-off trajectory while WallJumpLockTimer is active
+        if (!Player.IsWallJumpLocked)
+        {
+            ApplyAirHorizontalMovement();
+        }
 
+        // Prevent sticking to ceilings during apex hang if head collides with a roof
         if (Sensors.HitCeiling && Player.CurrentVelocity.y > 0f)
         {
             Player.SetVelocityY(0f);
@@ -69,16 +112,15 @@ public abstract class PlayerAirborneState : PlayerState
         float maxSpeed = Input.SprintHeld ? Stats.SprintSpeed : Stats.WalkSpeed;
         float targetVelocityX = xInput * maxSpeed;
 
-        float rate = Mathf.Abs(targetVelocityX) > 0.01f 
+        float rate = Mathf.Abs(targetVelocityX) > 0.01f
             ? Stats.AirAcceleration
             : Stats.AirDeceleration;
-        
+
         float newX = Mathf.MoveTowards(
             Player.CurrentVelocity.x,
             targetVelocityX,
             rate * Time.fixedDeltaTime
         );
-
         Player.SetVelocityX(newX);
     }
 
@@ -89,7 +131,7 @@ public abstract class PlayerAirborneState : PlayerState
 
         if (Mathf.Abs(vy) < Stats.ApexHangThreshold)
         {
-            gravityMultiplier = Stats.ApexGragityMultiplier;
+            gravityMultiplier = Stats.ApexGravityMultiplier;
         }
         else if (vy < 0f)
         {
@@ -101,5 +143,4 @@ public abstract class PlayerAirborneState : PlayerState
 
         Player.SetVelocityY(vy);
     }
-    
 }

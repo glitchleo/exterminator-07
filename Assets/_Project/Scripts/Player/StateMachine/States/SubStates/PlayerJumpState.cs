@@ -1,8 +1,9 @@
 public class PlayerJumpState : PlayerAirborneState
 {
     private bool _isAirJump;
+
     public PlayerJumpState(PlayerController player, PlayerStateMachine stateMachine)
-        : base(player, stateMachine) {}
+        : base(player, stateMachine) { }
 
     public void SetAsAirJump(bool isAirJump)
     {
@@ -13,6 +14,7 @@ public class PlayerJumpState : PlayerAirborneState
     {
         base.Enter();
 
+        // Consume jump buffer and invalidate coyote time so neither can double-fire
         Input.ConsumeJump();
         Player.ConsumeCoyoteTime();
 
@@ -22,6 +24,7 @@ public class PlayerJumpState : PlayerAirborneState
 
         Player.SetVelocityY(jumpVelocity);
 
+        // Immediately hand off ongoing flight & gravity integration to InAirState
         StateMachine.ChangeState(Player.InAirState);
     }
 }

@@ -5,10 +5,12 @@ public class PlayerInputHandler : MonoBehaviour
 {
     private PlayerControls _controls;
 
+    // Continuous inputs
     public Vector2 MoveInput { get; private set; }
     public bool SprintHeld { get; private set; }
     public bool JumpHeld { get; private set; }
 
+    // Single-frame & buffered jump state
     public bool JumpReleasedThisFrame { get; private set; }
     private float _lastJumpPressedTime = -10f;
 
@@ -53,8 +55,10 @@ public class PlayerInputHandler : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Clear single-frame edge flags after all Update() logic has processed them
         JumpReleasedThisFrame = false;
     }
+
     private void OnMove(InputAction.CallbackContext context)
     {
         MoveInput = context.ReadValue<Vector2>();
@@ -82,6 +86,8 @@ public class PlayerInputHandler : MonoBehaviour
         JumpReleasedThisFrame = true;
     }
 
+    // --- Buffer Query & Consume API ---
+
     public bool HasBufferedJump(float bufferWindow)
     {
         return (Time.time - _lastJumpPressedTime) <= bufferWindow;
@@ -91,6 +97,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         _lastJumpPressedTime = -10f;
     }
+
     private void ResetInputs()
     {
         MoveInput = Vector2.zero;

@@ -1,9 +1,9 @@
 using UnityEngine;
 
 public class PlayerInAirState : PlayerAirborneState
-{   
+{
     public PlayerInAirState(PlayerController player, PlayerStateMachine stateMachine)
-        : base(player, stateMachine){}
+        : base(player, stateMachine) { }
 
     public override void LogicUpdate()
     {

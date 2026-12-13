@@ -16,12 +16,12 @@ public class PlayerMovementStats : ScriptableObject
     [Header("Jump Kinematics (Designer Targets)")]
     [Tooltip("Exact apex height of a full primary jump in Unity units (1 unit = 1 tile).")]
     public float JumpHeight = 4.2f;
-    [Tooltip("Seconds from takeoff until vertical velocity reaches 0 at the apex.")]
+    [Tooltip("Seconds from takeoff until vertical velocity reaches zero at the apex.")]
     public float TimeToJumpApex = 0.38f;
 
     [Header("Variable Jump & Gravity Shaping")]
     [Range(0.1f, 1f)]
-    [Tooltip("Multiplier applied to upward velocity when jump button is realeased early.")]
+    [Tooltip("Multiplier applied to upward velocity when the jump button is released early.")]
     public float JumpCutMultiplier = 0.5f;
     [Tooltip("Gravity multiplier while falling (vy < 0) for a snappy descent.")]
     public float FallGravityMultiplier = 1.65f;
@@ -29,12 +29,12 @@ public class PlayerMovementStats : ScriptableObject
     public float ApexHangThreshold = 1.5f;
     [Range(0.1f, 1f)]
     [Tooltip("Gravity multiplier near the jump peak for extra mid-air precision.")]
-    public float ApexGragityMultiplier = 0.55f;
+    public float ApexGravityMultiplier = 0.55f;
     [Tooltip("Maximum downward falling speed (terminal velocity).")]
     public float MaxFallSpeed = 22f;
 
     [Header("Double Jump & Forgiveness Windows")]
-    [Tooltip("Number of extra jumps allowed in mid-air (1 = Double Jump)")]
+    [Tooltip("Number of extra jumps allowed in mid-air (1 = Double Jump).")]
     public int MaxAirJumps = 1;
     [Range(0.3f, 1.2f)]
     [Tooltip("Height ratio of an air jump relative to a primary jump.")]
@@ -46,23 +46,23 @@ public class PlayerMovementStats : ScriptableObject
 
     [Header("Wall Slide & Wall Jump")]
     [Tooltip("Maximum downward speed while sliding down a wall.")]
-    public float WallSlideSpeed = 3.4f;
-    [Tooltip("Faster downward speed when holding Down while on a wall.")]
+    public float WallSlideSpeed = 3.5f;
+    [Tooltip("Faster downward slide speed when holding Down while on a wall.")]
     public float WallFastSlideSpeed = 9f;
-    [Tooltip("Deceleration rate when latching onto a wall at high full speed.")]
+    [Tooltip("Deceleration rate when latching onto a wall at high fall speed.")]
     public float WallSlideAcceleration = 50f;
     [Tooltip("Diagonal launch velocity applied on wall jump (X = away from wall, Y = upward).")]
     public Vector2 WallJumpVelocity = new Vector2(11f, 18.5f);
     [Tooltip("Duration (seconds) horizontal air input is locked after kicking off a wall.")]
     public float WallJumpLockTime = 0.14f;
-    [Tooltip("Grace period (seconds) after detching from a wall where a wall jump is still allowed.")]
+    [Tooltip("Grace period (seconds) after detaching from a wall where a wall jump is still allowed.")]
     public float WallCoyoteTime = 0.12f;
-    [Tooltip("If enabled, latching onto a wall refreshes mid-air jumps.")]
+    [Tooltip("If enabled, latching onto a wall refreshes mid-air double jumps.")]
     public bool ResetAirJumpsOnWallSlide = true;
     [Tooltip("If enabled, releasing Jump early cuts upward wall-jump velocity.")]
-    public bool AllowedWallJumpCut = true;
-    
+    public bool AllowWallJumpCut = true;
 
+    // Derived kinematic values (computed automatically — do not hand-edit)
     public float Gravity { get; private set; }
     public float InitialJumpVelocity { get; private set; }
     public float InitialAirJumpVelocity { get; private set; }
@@ -80,14 +80,12 @@ public class PlayerMovementStats : ScriptableObject
     public void RecalculateJumpPhysics()
     {
         TimeToJumpApex = Mathf.Max(0.05f, TimeToJumpApex);
-        JumpHeight = Mathf.Max(0.05f, JumpHeight);
+        JumpHeight = Mathf.Max(0.1f, JumpHeight);
 
         Gravity = -(2f * JumpHeight) / (TimeToJumpApex * TimeToJumpApex);
         InitialJumpVelocity = Mathf.Abs(Gravity) * TimeToJumpApex;
 
         float airJumpHeight = JumpHeight * AirJumpHeightMultiplier;
         InitialAirJumpVelocity = Mathf.Sqrt(2f * Mathf.Abs(Gravity) * airJumpHeight);
-        
     }
-
 }

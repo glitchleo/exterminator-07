@@ -9,8 +9,7 @@ public class PlayerIdleState : PlayerGroundedState
     {
         base.LogicUpdate();
         if (StateMachine.CurrentState != this) return;
-        
-        // Switch to MoveState as soon as left/right input is pressed
+
         if (Mathf.Abs(Input.MoveInput.x) > 0.01f)
         {
             StateMachine.ChangeState(Player.MoveState);
@@ -19,7 +18,8 @@ public class PlayerIdleState : PlayerGroundedState
 
     public override void PhysicsUpdate()
     {
-        // Smoothly decelerate horizontal velocity to 0
+        base.PhysicsUpdate();
+
         float newX = Mathf.MoveTowards(
             Player.CurrentVelocity.x,
             0f,

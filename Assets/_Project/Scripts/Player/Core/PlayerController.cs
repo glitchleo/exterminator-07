@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D), typeof(PlayerInputHandler))]
+[RequireComponent(typeof(Rigidbody2D), typeof(PlayerInputHandler), typeof(PlayerSensors))]
 public class PlayerController : MonoBehaviour
 {
     [Header("References")]
@@ -12,12 +12,16 @@ public class PlayerController : MonoBehaviour
     public PlayerSensors Sensors { get; private set; }
     public Rigidbody2D Rb { get; private set; }
 
+    // State Machine & States
     public PlayerStateMachine StateMachine { get; private set; }
     public PlayerIdleState IdleState { get; private set; }
     public PlayerMoveState MoveState { get; private set; }
     public PlayerJumpState JumpState { get; private set; }
     public PlayerInAirState InAirState { get; private set; }
+    public PlayerWallSlideState WallSlideState { get; private set; }
+    public PlayerWallJumpState WallJumpState { get; private set; }
 
+    // Shared Movement State
     public int FacingDirection { get; private set; } = 1; // 1 = Right, -1 = Left
     public Vector2 CurrentVelocity => Rb.linearVelocity;
 
@@ -27,12 +31,21 @@ public class PlayerController : MonoBehaviour
     public float CoyoteTimer { get; private set; }
     public bool CanCoyoteJump => CoyoteTimer > 0f;
 
+    // Wall Slide & Wall Jump State
+    public int LastWallDirection { get; private set; }
+    public float WallCoyoteTimer { get; private set; }
+    public float WallJumpLockTimer { get; private set; }
+    public bool IsWallJumpLocked => WallJumpLockTimer > 0f;
+    public bool CanWallJump => !IsWallJumpLocked && (Sensors.IsTouchingWall || WallCoyoteTimer > 0f);
+    public int EffectiveWallDirection => Sensors.WallDirection != 0 ? Sensors.WallDirection : LastWallDirection;
+
     private void Awake()
     {
         Rb = GetComponent<Rigidbody2D>();
         Input = GetComponent<PlayerInputHandler>();
         Sensors = GetComponent<PlayerSensors>();
 
+        // Disable built-in Rigidbody2D gravity; PlayerAirborneState integrates analytical gravity
         Rb.gravityScale = 0f;
 
         StateMachine = new PlayerStateMachine();
@@ -40,6 +53,8 @@ public class PlayerController : MonoBehaviour
         MoveState = new PlayerMoveState(this, StateMachine);
         JumpState = new PlayerJumpState(this, StateMachine);
         InAirState = new PlayerInAirState(this, StateMachine);
+        WallSlideState = new PlayerWallSlideState(this, StateMachine);
+        WallJumpState = new PlayerWallJumpState(this, StateMachine);
     }
 
     private void Start()
@@ -58,6 +73,13 @@ public class PlayerController : MonoBehaviour
         StateMachine.CurrentState.PhysicsUpdate();
     }
 
+    // --- Velocity Helpers ---
+
+    public void SetVelocity(Vector2 velocity)
+    {
+        Rb.linearVelocity = velocity;
+    }
+
     public void SetVelocityX(float velocityX)
     {
         Rb.linearVelocity = new Vector2(velocityX, Rb.linearVelocity.y);
@@ -68,12 +90,26 @@ public class PlayerController : MonoBehaviour
         Rb.linearVelocity = new Vector2(Rb.linearVelocity.x, velocityY);
     }
 
+    // --- Jump & Coyote Helpers ---
+
     public void ResetAirJumps() => RemainingAirJumps = Stats.MaxAirJumps;
     public void UseAirJump() => RemainingAirJumps = Mathf.Max(0, RemainingAirJumps - 1);
 
     public void ResetCoyoteTimer() => CoyoteTimer = Stats.CoyoteTime;
     public void ConsumeCoyoteTime() => CoyoteTimer = 0f;
     public void TickCoyoteTimer(float deltaTime) => CoyoteTimer = Mathf.Max(0f, CoyoteTimer - deltaTime);
+
+    // --- Wall Jump & Wall Coyote Helpers ---
+
+    public void SetLastWallDirection(int wallDirection) => LastWallDirection = wallDirection;
+    public void ResetWallCoyoteTimer() => WallCoyoteTimer = Stats.WallCoyoteTime;
+    public void ConsumeWallCoyoteTime() => WallCoyoteTimer = 0f;
+    public void TickWallCoyoteTimer(float deltaTime) => WallCoyoteTimer = Mathf.Max(0f, WallCoyoteTimer - deltaTime);
+
+    public void StartWallJumpLock() => WallJumpLockTimer = Stats.WallJumpLockTime;
+    public void TickWallJumpLockTimer(float deltaTime) => WallJumpLockTimer = Mathf.Max(0f, WallJumpLockTimer - deltaTime);
+
+    // --- Facing Direction ---
 
     public void CheckIfShouldFlip(float xInput)
     {
@@ -84,6 +120,14 @@ public class PlayerController : MonoBehaviour
         else if (xInput < -0.01f && FacingDirection != -1)
         {
             Flip(-1);
+        }
+    }
+
+    public void ForceFlip(int direction)
+    {
+        if (direction != 0 && FacingDirection != direction)
+        {
+            Flip(direction);
         }
     }
 
