@@ -7,6 +7,7 @@ public abstract class PlayerGroundedState : PlayerState
     {
         base.Enter();
         Player.ResetAirJumps();
+        Player.ResetAirDashes();
         Player.ResetCoyoteTimer();
     }
 
@@ -14,7 +15,14 @@ public abstract class PlayerGroundedState : PlayerState
     {
         base.LogicUpdate();
 
-        // 1. Trigger primary ground jump (including buffered pre-land jump presses)
+        // 1. Ground Dash trigger
+        if (Input.HasBufferedDash(Stats.DashBufferTime) && Player.CanDash)
+        {
+            StateMachine.ChangeState(Player.DashState);
+            return;
+        }
+
+        // 2. Trigger primary ground jump (including buffered pre-land jump presses)
         if (Input.HasBufferedJump(Stats.JumpBufferTime))
         {
             Player.JumpState.SetAsAirJump(false);
@@ -22,7 +30,7 @@ public abstract class PlayerGroundedState : PlayerState
             return;
         }
 
-        // 2. Walked off a ledge -> enter InAirState with Coyote Time still active
+        // 3. Walked off a ledge -> enter InAirState with Coyote Time still active
         if (!Sensors.IsGrounded)
         {
             StateMachine.ChangeState(Player.InAirState);

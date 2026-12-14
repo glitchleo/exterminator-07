@@ -27,14 +27,21 @@ public abstract class PlayerAirborneState : PlayerState
             Player.CheckIfShouldFlip(xInput);
         }
 
-        // 1. Variable Jump Height: cut upward momentum when jump button is released early
+        // 1. Mid-Air Dash trigger (overrides jump lock and air drift immediately)
+        if (Input.HasBufferedDash(Stats.DashBufferTime) && Player.CanDash)
+        {
+            StateMachine.ChangeState(Player.DashState);
+            return;
+        }
+
+        // 2. Variable Jump Height: cut upward momentum when jump button is released early
         bool canCutJump = !Player.IsWallJumpLocked || Stats.AllowWallJumpCut;
         if (canCutJump && Input.JumpReleasedThisFrame && Player.CurrentVelocity.y > 0f)
         {
             Player.SetVelocityY(Player.CurrentVelocity.y * Stats.JumpCutMultiplier);
         }
 
-        // 2. Airborne Jump Priority: Ledge Coyote -> Wall Jump -> Air Double Jump
+        // 3. Airborne Jump Priority: Ledge Coyote -> Wall Jump -> Air Double Jump
         if (Input.HasBufferedJump(Stats.JumpBufferTime))
         {
             if (Player.CanCoyoteJump)
@@ -60,7 +67,7 @@ public abstract class PlayerAirborneState : PlayerState
             }
         }
 
-        // 3. Enter WallSlideState when falling against a wall while holding toward it
+        // 4. Enter WallSlideState when falling against a wall while holding toward it
         if (!Player.IsWallJumpLocked && !Sensors.IsGrounded && Player.CurrentVelocity.y <= 0f)
         {
             bool latchRight = Sensors.IsTouchingWallRight && xInput > 0.01f;
@@ -73,7 +80,7 @@ public abstract class PlayerAirborneState : PlayerState
             }
         }
 
-        // 4. Landing check (vy <= 0.05f prevents snapping back to ground on takeoff frame)
+        // 5. Landing check (vy <= 0.05f prevents snapping back to ground on takeoff frame)
         if (Sensors.IsGrounded && Player.CurrentVelocity.y <= 0.05f)
         {
             if (Mathf.Abs(xInput) > 0.01f)

@@ -18,6 +18,10 @@ public class PlayerSensors : MonoBehaviour
     [SerializeField] private Vector2 _wallCheckOffset = new Vector2(0.52f, 0f);
     [SerializeField] private Vector2 _wallCheckSize = new Vector2(0.08f, 1.4f);
 
+    [Header("Dash Anti-Tunneling Sweep")]
+    [SerializeField] private Vector2 _dashSweepBoxSize = new Vector2(0.92f, 1.85f);
+    [SerializeField] private float _dashSkinWidth = 0.04f;
+
     public bool IsGrounded { get; private set; }
     public bool HitCeiling { get; private set; }
     public bool IsTouchingWallLeft { get; private set; }
@@ -39,6 +43,31 @@ public class PlayerSensors : MonoBehaviour
             WallDirection = -1;
         else
             WallDirection = 0;
+    }
+
+    public float GetSafeDashDistance(int direction, float desiredDistance)
+    {
+        if (direction == 0 || desiredDistance <= 0f)
+            return 0f;
+
+        Vector2 castDirection = new Vector2(Mathf.Sign(direction), 0f);
+        LayerMask obstacleMask = _groundLayer | _wallLayer;
+
+        RaycastHit2D hit = Physics2D.BoxCast(
+            (Vector2)transform.position,
+            _dashSweepBoxSize,
+            0f,
+            castDirection,
+            desiredDistance + _dashSkinWidth,
+            obstacleMask
+        );
+
+        if (hit.collider != null)
+        {
+            return Mathf.Max(0f, hit.distance - _dashSkinWidth);
+        }
+
+        return desiredDistance;
     }
 
     private bool CheckGround()

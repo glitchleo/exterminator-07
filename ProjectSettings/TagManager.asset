@@ -41,6 +41,33 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: FarBackground
+    uniqueID: 2626892997
+    locked: 0
+  - name: MidBackground
+    uniqueID: 3182092435
+    locked: 0
+  - name: NearBackgorund
+    uniqueID: 264776693
+    locked: 0
+  - name: PlayfieldTerrain
+    uniqueID: 2961255657
+    locked: 0
+  - name: EntitiesBehind
+    uniqueID: 1439714205
+    locked: 0
+  - name: PlayerAndEnemies
+    uniqueID: 3734077791
+    locked: 0
+  - name: VFX
+    uniqueID: 2029764353
+    locked: 0
+  - name: ForegroundSilhouette
+    uniqueID: 3830254123
+    locked: 0
+  - name: UI
+    uniqueID: 3678727773
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []

@@ -20,7 +20,12 @@ public class PlayerWallSlideState : PlayerState
             Player.ResetAirJumps();
         }
 
-        // Stop pushing into the wall and turn character visuals outward ready to jump
+        if (Stats.ResetAirDashesOnWallSlide)
+        {
+            Player.ResetAirDashes();
+        }
+
+        // Stop pushing into the wall and turn character visuals outward ready to jump/dash
         Player.SetVelocityX(0f);
         Player.ForceFlip(-_wallDirection);
     }
@@ -32,7 +37,14 @@ public class PlayerWallSlideState : PlayerState
         // Keep wall-jump coyote window refreshed while actively sliding
         Player.ResetWallCoyoteTimer();
 
-        // 1. Wall Jump trigger
+        // 1. Wall Dash trigger (dashes outward away from the wall unless steering otherwise)
+        if (Input.HasBufferedDash(Stats.DashBufferTime) && Player.CanDash)
+        {
+            StateMachine.ChangeState(Player.DashState);
+            return;
+        }
+
+        // 2. Wall Jump trigger
         if (Input.HasBufferedJump(Stats.JumpBufferTime))
         {
             Player.WallJumpState.SetWallDirection(_wallDirection);
@@ -40,14 +52,14 @@ public class PlayerWallSlideState : PlayerState
             return;
         }
 
-        // 2. Reached ground while sliding
+        // 3. Reached ground while sliding
         if (Sensors.IsGrounded)
         {
             StateMachine.ChangeState(Player.IdleState);
             return;
         }
 
-        // 3. Detached from wall or released directional input toward the wall
+        // 4. Detached from wall or released directional input toward the wall
         bool stillTouchingWall = (_wallDirection == 1 && Sensors.IsTouchingWallRight)
                               || (_wallDirection == -1 && Sensors.IsTouchingWallLeft);
         bool holdingTowardWall = Mathf.Abs(Input.MoveInput.x) > 0.01f

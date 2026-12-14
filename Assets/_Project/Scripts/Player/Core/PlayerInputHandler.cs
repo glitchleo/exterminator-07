@@ -10,9 +10,10 @@ public class PlayerInputHandler : MonoBehaviour
     public bool SprintHeld { get; private set; }
     public bool JumpHeld { get; private set; }
 
-    // Single-frame & buffered jump state
+    // Single-frame & buffered action state
     public bool JumpReleasedThisFrame { get; private set; }
     private float _lastJumpPressedTime = -10f;
+    private float _lastDashPressedTime = -10f;
 
     private void Awake()
     {
@@ -31,6 +32,8 @@ public class PlayerInputHandler : MonoBehaviour
 
         _controls.Gameplay.Jump.started += OnJumpStarted;
         _controls.Gameplay.Jump.canceled += OnJumpCanceled;
+
+        _controls.Gameplay.Dash.started += OnDashStarted;
     }
 
     private void OnDisable()
@@ -43,6 +46,8 @@ public class PlayerInputHandler : MonoBehaviour
 
         _controls.Gameplay.Jump.started -= OnJumpStarted;
         _controls.Gameplay.Jump.canceled -= OnJumpCanceled;
+
+        _controls.Gameplay.Dash.started -= OnDashStarted;
 
         _controls.Gameplay.Disable();
         ResetInputs();
@@ -86,6 +91,11 @@ public class PlayerInputHandler : MonoBehaviour
         JumpReleasedThisFrame = true;
     }
 
+    private void OnDashStarted(InputAction.CallbackContext context)
+    {
+        _lastDashPressedTime = Time.time;
+    }
+
     // --- Buffer Query & Consume API ---
 
     public bool HasBufferedJump(float bufferWindow)
@@ -98,6 +108,16 @@ public class PlayerInputHandler : MonoBehaviour
         _lastJumpPressedTime = -10f;
     }
 
+    public bool HasBufferedDash(float bufferWindow)
+    {
+        return (Time.time - _lastDashPressedTime) <= bufferWindow;
+    }
+
+    public void ConsumeDash()
+    {
+        _lastDashPressedTime = -10f;
+    }
+
     private void ResetInputs()
     {
         MoveInput = Vector2.zero;
@@ -105,5 +125,6 @@ public class PlayerInputHandler : MonoBehaviour
         JumpHeld = false;
         JumpReleasedThisFrame = false;
         ConsumeJump();
+        ConsumeDash();
     }
 }

@@ -62,10 +62,30 @@ public class PlayerMovementStats : ScriptableObject
     [Tooltip("If enabled, releasing Jump early cuts upward wall-jump velocity.")]
     public bool AllowWallJumpCut = true;
 
+    [Header("Dash Kinematics & Controls")]
+    [Tooltip("Exact horizontal distance covered by a full unobstructed dash in Unity units.")]
+    public float DashDistance = 5.5f;
+    [Tooltip("Duration of the dash burst in seconds.")]
+    public float DashDuration = 0.16f;
+    [Tooltip("Minimum cooldown (seconds) between consecutive dashes.")]
+    public float DashCooldown = 0.45f;
+    [Tooltip("Number of dashes allowed while airborne before touching ground (1 = standard air dash).")]
+    public int MaxAirDashes = 1;
+    [Range(0.1f, 1f)]
+    [Tooltip("Horizontal velocity multiplier applied when exiting a dash to prevent overshooting platforms.")]
+    public float DashEndHorizontalMultiplier = 0.65f;
+    [Tooltip("Input buffer window (seconds) for Dash presses.")]
+    public float DashBufferTime = 0.12f;
+    [Tooltip("If enabled, latching onto a wall refreshes air dashes in addition to air jumps.")]
+    public bool ResetAirDashesOnWallSlide = false;
+    [Tooltip("If enabled, pressing Jump during a grounded/coyote dash cancels into a momentum jump.")]
+    public bool AllowDashJumpCancel = true;
+
     // Derived kinematic values (computed automatically — do not hand-edit)
     public float Gravity { get; private set; }
     public float InitialJumpVelocity { get; private set; }
     public float InitialAirJumpVelocity { get; private set; }
+    public float DashSpeed { get; private set; }
 
     private void OnEnable()
     {
@@ -87,5 +107,9 @@ public class PlayerMovementStats : ScriptableObject
 
         float airJumpHeight = JumpHeight * AirJumpHeightMultiplier;
         InitialAirJumpVelocity = Mathf.Sqrt(2f * Mathf.Abs(Gravity) * airJumpHeight);
+
+        DashDuration = Mathf.Max(0.02f, DashDuration);
+        DashDistance = Mathf.Max(0.1f, DashDistance);
+        DashSpeed = DashDistance / DashDuration;
     }
 }

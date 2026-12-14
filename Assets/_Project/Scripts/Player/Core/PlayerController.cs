@@ -20,6 +20,7 @@ public class PlayerController : MonoBehaviour
     public PlayerInAirState InAirState { get; private set; }
     public PlayerWallSlideState WallSlideState { get; private set; }
     public PlayerWallJumpState WallJumpState { get; private set; }
+    public PlayerDashState DashState { get; private set; }
 
     // Shared Movement State
     public int FacingDirection { get; private set; } = 1; // 1 = Right, -1 = Left
@@ -39,6 +40,11 @@ public class PlayerController : MonoBehaviour
     public bool CanWallJump => !IsWallJumpLocked && (Sensors.IsTouchingWall || WallCoyoteTimer > 0f);
     public int EffectiveWallDirection => Sensors.WallDirection != 0 ? Sensors.WallDirection : LastWallDirection;
 
+    // Dash State
+    public int RemainingAirDashes { get; private set; }
+    public float DashCooldownTimer { get; private set; }
+    public bool CanDash => DashCooldownTimer <= 0f && (Sensors.IsGrounded || RemainingAirDashes > 0);
+
     private void Awake()
     {
         Rb = GetComponent<Rigidbody2D>();
@@ -55,6 +61,7 @@ public class PlayerController : MonoBehaviour
         InAirState = new PlayerInAirState(this, StateMachine);
         WallSlideState = new PlayerWallSlideState(this, StateMachine);
         WallJumpState = new PlayerWallJumpState(this, StateMachine);
+        DashState = new PlayerDashState(this, StateMachine);
     }
 
     private void Start()
@@ -64,6 +71,7 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        TickDashCooldown(Time.deltaTime);
         StateMachine.CurrentState.LogicUpdate();
     }
 
@@ -107,7 +115,15 @@ public class PlayerController : MonoBehaviour
     public void TickWallCoyoteTimer(float deltaTime) => WallCoyoteTimer = Mathf.Max(0f, WallCoyoteTimer - deltaTime);
 
     public void StartWallJumpLock() => WallJumpLockTimer = Stats.WallJumpLockTime;
+    public void ClearWallJumpLock() => WallJumpLockTimer = 0f;
     public void TickWallJumpLockTimer(float deltaTime) => WallJumpLockTimer = Mathf.Max(0f, WallJumpLockTimer - deltaTime);
+
+    // --- Dash Helpers ---
+
+    public void ResetAirDashes() => RemainingAirDashes = Stats.MaxAirDashes;
+    public void UseAirDash() => RemainingAirDashes = Mathf.Max(0, RemainingAirDashes - 1);
+    public void StartDashCooldown() => DashCooldownTimer = Stats.DashCooldown;
+    private void TickDashCooldown(float deltaTime) => DashCooldownTimer = Mathf.Max(0f, DashCooldownTimer - deltaTime);
 
     // --- Facing Direction ---
 
@@ -136,7 +152,7 @@ public class PlayerController : MonoBehaviour
         FacingDirection = newDirection;
         if (_visualsTransform != null)
         {
-            _visualsTransform.localScale = new Vector3(FacingDirection, 1f, 1f);
+            _visualsTransform.localScale = new Vector3(FacingDirection, _visualsTransform.localScale.y, 1f);
         }
     }
 }
