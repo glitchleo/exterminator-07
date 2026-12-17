@@ -15,10 +15,10 @@ TagManager:
   - Ground
   - Wall
   - HookPoint
-  - 
-  - 
-  - 
-  - 
+  - PlayerHurtbox
+  - PlayerHitbox
+  - EnemyHurtbox
+  - EnemyHitbox
   - 
   - 
   - 
