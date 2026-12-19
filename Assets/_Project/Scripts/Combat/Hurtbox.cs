@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Collider2D))]
-public class NewMonoBehaviourScript : MonoBehaviour
+public class Hurtbox : MonoBehaviour
 {
     private Collider2D _collider;
     public IDamageable Owner { get; private set; }

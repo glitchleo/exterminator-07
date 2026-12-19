@@ -15,6 +15,9 @@ public class PlayerInputHandler : MonoBehaviour
     private float _lastJumpPressedTime = -10f;
     private float _lastDashPressedTime = -10f;
 
+    private float _lastAttackPressedTime = -10f;
+    private float _lastSwapWeaponPressedTime = -10f;
+
     private void Awake()
     {
         _controls = new PlayerControls();
@@ -34,6 +37,9 @@ public class PlayerInputHandler : MonoBehaviour
         _controls.Gameplay.Jump.canceled += OnJumpCanceled;
 
         _controls.Gameplay.Dash.started += OnDashStarted;
+
+        _controls.Gameplay.Attack.started += OnAttackStarted;
+        _controls.Gameplay.SwapWeapon.started += OnSwapWeaponStarted;
     }
 
     private void OnDisable()
@@ -48,6 +54,9 @@ public class PlayerInputHandler : MonoBehaviour
         _controls.Gameplay.Jump.canceled -= OnJumpCanceled;
 
         _controls.Gameplay.Dash.started -= OnDashStarted;
+
+        _controls.Gameplay.Attack.started -= OnAttackStarted;
+        _controls.Gameplay.SwapWeapon.started -= OnSwapWeaponStarted;
 
         _controls.Gameplay.Disable();
         ResetInputs();
@@ -96,6 +105,16 @@ public class PlayerInputHandler : MonoBehaviour
         _lastDashPressedTime = Time.time;
     }
 
+    private void OnAttackStarted(InputAction.CallbackContext context)
+    {
+        _lastAttackPressedTime = Time.time;
+    }
+
+    private void OnSwapWeaponStarted(InputAction.CallbackContext context)
+    {
+        _lastSwapWeaponPressedTime = Time.time;
+    }
+
     // --- Buffer Query & Consume API ---
 
     public bool HasBufferedJump(float bufferWindow)
@@ -118,6 +137,12 @@ public class PlayerInputHandler : MonoBehaviour
         _lastDashPressedTime = -10f;
     }
 
+    public bool HasBufferedAttack(float bufferWindow) => (Time.time - _lastAttackPressedTime) <= bufferWindow;
+    public void ConsumeAttack() => _lastAttackPressedTime = -10f;
+
+    public bool HasBufferedSwapWeapon(float bufferWindow) => (Time.time - _lastSwapWeaponPressedTime) <=bufferWindow;
+    public void ConsumeSwapWeapon() => _lastSwapWeaponPressedTime = -10f;
+
     private void ResetInputs()
     {
         MoveInput = Vector2.zero;
@@ -126,5 +151,7 @@ public class PlayerInputHandler : MonoBehaviour
         JumpReleasedThisFrame = false;
         ConsumeJump();
         ConsumeDash();
+        ConsumeAttack();
+        ConsumeSwapWeapon();
     }
 }

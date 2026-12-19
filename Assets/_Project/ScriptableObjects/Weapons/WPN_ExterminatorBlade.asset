@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3568896bb26f30428897a53d3e430ea, type: 3}
   m_Name: WPN_ExterminatorBlade
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  WeaponName: Standard Exterminator Blade
+  WeaponName: WPN_ExterminatorBlade
   Category: 0
   IsTwoHanded: 0
   BaseDamage: 18

@@ -12,22 +12,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3568896bb26f30428897a53d3e430ea, type: 3}
   m_Name: WPN_PulseCarbine
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  WeaponName: Standard Exterminator Blade
-  Category: 0
+  WeaponName: WPN_PulseCarbine
+  Category: 1
   IsTwoHanded: 0
-  BaseDamage: 18
-  FractureDamage: 10
-  KnockbackForce: 7
+  BaseDamage: 28
+  FractureDamage: 6
+  KnockbackForce: 5
   HitstopDuration: 0.045
   WindupDuration: 0.05
   ActiveDuration: 0.1
   RecoveryDuration: 0.14
   Cooldown: 0.08
-  KineticEnergyGainOnHit: 14
-  WeaponEnergyCost: 0
+  KineticEnergyGainOnHit: 0
+  WeaponEnergyCost: 20
   MeleeHitboxSize: {x: 2, y: 1.3}
   MeleeHitboxOffset: {x: 1.25, y: 0}
   AllowDownwardPogo: 1
   PogoRecoilVelocity: 15
+  ProjectilePrefab: {fileID: 742188279042128591, guid: 2f13b03f1c8838d47b776a5fa4f81f5d, type: 3}
   ProjectileSpeed: 28
   ProjectileLifetime: 1.2

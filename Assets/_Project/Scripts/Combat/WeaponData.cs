@@ -41,6 +41,9 @@ public class WeaponData : ScriptableObject
     public float PogoRecoilVelocity = 15f;
 
     [Header("Firearm Ballistics (Used when Category == Firearm)")]
+    public Projectile ProjectilePrefab;
     public float ProjectileSpeed = 28f;
     public float ProjectileLifetime = 1.2f;
+
+    
 }
