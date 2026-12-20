@@ -40,6 +40,8 @@ public class Health : MonoBehaviour, IDamageable
     private float _invulnerabilityTimer;
     private float _lastHitTime = -100f;
 
+    private Func<DamageInfo, bool> _damageInterceptor;
+
     private void Awake()
     {
         if (_rigidbody == null)
@@ -71,14 +73,14 @@ public class Health : MonoBehaviour, IDamageable
     public void TakeDamage(DamageInfo info)
     {
         if (IsDead || IsInvulnerable)
-        {
             return;
-        }
 
-        if (info.Damage <= 0f || info.FractureDamage <= 0f)
-        {
+        if (info.Damage <= 0f && info.FractureDamage <= 0f)
             return;
-        }
+
+        // Give active defense systems (Parry) first refusal before HP, knockback, or i-frames apply
+        if (_damageInterceptor != null && _damageInterceptor.Invoke(info))
+            return;
 
         _lastHitTime = Time.time;
 
@@ -166,6 +168,51 @@ public class Health : MonoBehaviour, IDamageable
 
         _rigidbody.linearVelocity = info.KnockbackDirection * effectiveForce;
     }
+
+    public void SetDamageInterceptor(Func<DamageInfo, bool> interceptor)
+    {
+        _damageInterceptor = interceptor;
+    }
+
+    public void ClearDamageInterceptor(Func<DamageInfo, bool> interceptor)
+    {
+        if (_damageInterceptor == interceptor)
+        {
+            _damageInterceptor = null;
+        }
+    }
+
+    public void ApplyFracture(float amount)
+    {
+        if (IsDead || _maxFracture <= 0f || amount <= 0f)
+            return;
+
+        _lastHitTime = Time.time;
+        CurrentFracture = Mathf.Min(_maxFracture, CurrentFracture + amount);
+        OnFractureChanged?.Invoke(CurrentFracture, _maxFracture);
+
+        if (CurrentFracture >= _maxFracture)
+        {
+            CurrentFracture = 0f;
+            OnFractureChanged?.Invoke(CurrentFracture, _maxFracture);
+            OnFractureBroken?.Invoke();
+        }
+    }
+
+    public void ApplyKnockbackForce(Vector2 direction, float force)
+    {
+        if (IsDead || !_receiveKnockback || _rigidbody == null || force <= 0f)
+            return;
+
+        if (direction.sqrMagnitude <= 0.0001f)
+            return;
+
+        float effectiveForce = force * (1f - _knockbackResistance);
+        if (effectiveForce <= 0f)
+            return;
+
+        _rigidbody.linearVelocity = direction.normalized * effectiveForce;
+    }   
 
     private void Die()
     {

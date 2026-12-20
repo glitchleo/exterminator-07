@@ -21,6 +21,7 @@ public class PlayerController : MonoBehaviour
     public PlayerWallSlideState WallSlideState { get; private set; }
     public PlayerWallJumpState WallJumpState { get; private set; }
     public PlayerDashState DashState { get; private set; }
+    public PlayerActionState ActionState { get; private set; }
 
     // Shared Movement State
     public int FacingDirection { get; private set; } = 1; // 1 = Right, -1 = Left
@@ -62,6 +63,7 @@ public class PlayerController : MonoBehaviour
         WallSlideState = new PlayerWallSlideState(this, StateMachine);
         WallJumpState = new PlayerWallJumpState(this, StateMachine);
         DashState = new PlayerDashState(this, StateMachine);
+        ActionState = new PlayerActionState(this, StateMachine);
     }
 
     private void Start()

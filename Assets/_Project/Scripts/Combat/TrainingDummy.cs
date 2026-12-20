@@ -1,10 +1,10 @@
-using UnityEngine;
 using System.Collections;
+using UnityEngine;
 
 [RequireComponent(typeof(Health))]
 public class TrainingDummy : MonoBehaviour
 {
-    [Header("Visual FeedBack")]
+    [Header("Visual Feedback")]
     [SerializeField] private SpriteRenderer _spriteRenderer;
     [SerializeField] private Color _hitFlashColor = Color.white;
     [SerializeField] private Color _staggerColor = new Color(1f, 0.75f, 0.2f);
@@ -46,17 +46,19 @@ public class TrainingDummy : MonoBehaviour
 
     private void HandleDamaged(DamageInfo info)
     {
-        Debug.Log($"[TrainingDummy] took {info.Damage:F1} dmg | HP:{_health.CurrentHealth:F1}/{_health.MaxHealth:F1} | Fracture: {_health.CurrentFracture:F1}/{_health.MaxFracture:F1}");
+        Debug.Log($"[TrainingDummy] Took {info.Damage:F1} dmg | HP: {_health.CurrentHealth:F1}/{_health.MaxHealth:F1} | Fracture: {_health.CurrentFracture:F1}/{_health.MaxFracture:F1}");
         TriggerFlash(_hitFlashColor, _flashDuration);
     }
+
     private void HandleFractureBroken()
     {
-        Debug.Log("[TrainingDummy] FRACTURE BROKEN - Staggered!");
+        Debug.Log("[TrainingDummy] FRACTURE BROKEN — Staggered!");
         TriggerFlash(_staggerColor, 0.45f);
     }
+
     private void HandleDied()
     {
-        Debug.Log("[TrainingDummy] Defeated! Resseting in 2 seconds...");
+        Debug.Log("[TrainingDummy] Defeated! Resetting in 2 seconds...");
         if (_spriteRenderer != null)
         {
             _spriteRenderer.color = new Color(_originalColor.r, _originalColor.g, _originalColor.b, 0.25f);
@@ -68,9 +70,7 @@ public class TrainingDummy : MonoBehaviour
     private void TriggerFlash(Color flashColor, float duration)
     {
         if (_spriteRenderer == null)
-        {
             return;
-        }
 
         if (_flashRoutine != null)
         {

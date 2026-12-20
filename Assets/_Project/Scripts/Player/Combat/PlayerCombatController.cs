@@ -64,6 +64,7 @@ public class PlayerCombatController : MonoBehaviour
     private PlayerSensors _sensors;
     private PlayerResources _resources;
     private Health _health;
+    private PlayerCombatActions _combatActions;
 
     private AttackPhase _phase = AttackPhase.Idle;
     private float _phaseTimer;
@@ -100,6 +101,7 @@ public class PlayerCombatController : MonoBehaviour
         _sensors = GetComponent<PlayerSensors>();
         _resources = GetComponent<PlayerResources>();
         _health = GetComponent<Health>();
+        _combatActions = GetComponent<PlayerCombatActions>();
 
         if (_slot1Weapon != null && _slot1Weapon.Category == WeaponCategory.Firearm)
         {
@@ -288,6 +290,12 @@ public class PlayerCombatController : MonoBehaviour
             return false;
 
         if (!_allowAttackDuringWallSlide && currentState is PlayerWallSlideState)
+            return false;
+        
+        if (currentState is PlayerActionState)
+            return false;
+        
+        if (_combatActions != null && _combatActions.BlocksWeaponAttacks)
             return false;
 
         return true;
